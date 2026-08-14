@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=DeepSeek Harness
+Comment=DeepSeek Harness desktop app
+Exec=/home/violet/Workspace/Code/Project/Agent_infra/deepseek-harness/apps/desktop/launch.sh
+Icon=/home/violet/Workspace/Code/Project/Agent_infra/deepseek-harness/apps/desktop/build/icon.png
+Terminal=false
+Categories=Development;
+StartupNotify=true
