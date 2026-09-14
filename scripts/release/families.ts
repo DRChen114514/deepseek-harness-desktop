@@ -77,7 +77,9 @@ export abstract class ReleaseFamily {
   abstract readonly tagPrefix: string
 
   /**
-   * Discover this family's members.
+   * Discover this family's members. A manifest marked `private: true` is
+   * skipped: npm never publishes one, so it has no tarball to pack, verify, or
+   * upload, and a development-only workspace app stays out of every sequence.
    * @param root - repository root.
    * @returns Members sorted by directory, with names validated and deduplicated.
    */
@@ -90,6 +92,7 @@ export abstract class ReleaseFamily {
     for (const manifestPath of manifestPaths) {
       const normalized = manifestPath.replaceAll('\\', '/')
       const manifest = readManifest(resolve(root, manifestPath))
+      if (manifest.private === true) continue
       const name = requireString(manifest, 'name', normalized)
       const version = requireString(manifest, 'version', normalized)
       if (name === WORKSPACE_ROOT_PACKAGE) throw new Error(`${normalized} selected the workspace root`)

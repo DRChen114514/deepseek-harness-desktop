@@ -1,8 +1,29 @@
 /** Release family discovery, publish order, tag naming, and the bump judgements. */
 
-import { describe, expect, it } from 'vitest'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
 import { releaseFamily, type ReleaseMember } from './families.ts'
 import { compareVersions, nextVendorVersion, reachesPayload } from './bump.ts'
+
+/** Fixture roots member discovery reads, removed after each test. */
+const fixtureRoots: string[] = []
+
+afterEach(() => {
+  for (const root of fixtureRoots.splice(0)) rmSync(root, { recursive: true, force: true })
+})
+
+/**
+ * Write one workspace manifest into a fixture root.
+ * @param root - fixture repository root.
+ * @param directory - workspace-relative package directory.
+ * @param manifest - manifest fields family discovery reads.
+ */
+function writeManifest(root: string, directory: string, manifest: Record<string, unknown>): void {
+  mkdirSync(join(root, directory), { recursive: true })
+  writeFileSync(join(root, directory, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`)
+}
 
 /**
  * A release member standing in for a manifest on disk.
@@ -16,6 +37,19 @@ function member(directory: string, name: string, manifest: Record<string, unknow
 }
 
 describe('release families', () => {
+  it('leaves private workspace packages out of the publish set', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-release-families-'))
+    fixtureRoots.push(root)
+    writeManifest(root, 'apps/desktop', { name: '@deepseek-ai/dsh-desktop', version: '0.0.1', private: true })
+    writeManifest(root, 'apps/cli', { name: '@deepseek-ai/dsh', version: '0.0.1' })
+    writeManifest(root, 'packages/core/session', { name: '@deepseek-ai/dsh-session', version: '0.0.1' })
+
+    expect(releaseFamily('dsh').members(root).map(entry => entry.name)).toEqual([
+      '@deepseek-ai/dsh',
+      '@deepseek-ai/dsh-session',
+    ])
+  })
+
   it('names one tag for the whole dsh family and one per vendored package', () => {
     const dsh = releaseFamily('dsh')
     const vendor = releaseFamily('vendor')
